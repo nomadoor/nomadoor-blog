@@ -1,0 +1,75 @@
+---
+layout: base.njk
+bodyClass: article-page
+---
+{% set previous = collections.postsJa | previousPost(page.url) %}
+{% set next = collections.postsJa | nextPost(page.url) %}
+{% set relatedPosts = collections.postsJa | relatedPosts(page.url, 4) %}
+<main class="shell article-shell">
+  <section class="article-paper" aria-label="{{ title }}">
+    <div class="article-paper__top" aria-hidden="true"></div>
+    <div class="bound-paper__rings article-paper__rings" aria-hidden="true"></div>
+    <article class="article">
+      <header class="article__header">
+        <h1>{{ title }}</h1>
+      {% if thumbnail %}
+      <figure class="article__cover">
+        {% set thumbnailInfo = thumbnail | imageInfo %}
+        <img class="fade-image" src="{{ thumbnail }}" alt="" loading="eager" decoding="async" fetchpriority="high"{% if thumbnailInfo %} width="{{ thumbnailInfo.width }}" height="{{ thumbnailInfo.height }}" style="aspect-ratio: {{ thumbnailInfo.aspect }};"{% endif %} onload="this.classList.add('is-loaded')" onerror="this.classList.add('is-loaded')">
+      </figure>
+      {% endif %}
+        {% if tags %}
+        <div class="bar-links bar-links--small article__tags">
+          {% for tag in tags | take(site.maxArticleTags) %}
+          <a href="/ja/?tag={{ tag | urlencode }}#articles"><span class="tag-link__icon" aria-hidden="true">#</span>{{ tag }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </header>
+      <div class="article__body prose">
+        {{ content | safe }}
+      </div>
+      {% if previous or next %}
+      <nav class="article-nav" aria-label="前後の記事">
+        <div>
+          {% if previous %}
+          <a class="article-nav__link article-nav__link--prev" href="{{ previous.url }}">
+            <svg class="article-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M15 4L7 12L15 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>{{ previous.data.title }}</span>
+          </a>
+          {% endif %}
+        </div>
+        <div>
+          {% if next %}
+          <a class="article-nav__link article-nav__link--next" href="{{ next.url }}">
+            <span>{{ next.data.title }}</span>
+            <svg class="article-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 20L17 12L9 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+          {% endif %}
+        </div>
+      </nav>
+      {% endif %}
+    </article>
+  </section>
+
+  <nav class="toc-rail" aria-label="目次">
+    <ol data-toc></ol>
+  </nav>
+
+  {% if relatedPosts | length %}
+  <section class="related-sections" aria-label="関連記事">
+    <section class="related-section">
+      <h2><span>#</span> 関連ページ</h2>
+      <div class="card-grid">
+        {% for post in relatedPosts %}
+        {% include "page-card.njk" %}
+        {% endfor %}
+      </div>
+    </section>
+  </section>
+  {% endif %}
+</main>

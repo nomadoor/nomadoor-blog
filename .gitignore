@@ -1,0 +1,12 @@
+node_modules/
+_site/
+
+wordpress/*.xml
+wordpress/uploads/
+wordpress/samples/assets/
+
+*.log
+.DS_Store
+
+__pycache__/
+*.py[cod]

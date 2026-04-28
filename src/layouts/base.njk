@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="{{ lang or site.defaultLanguage }}" data-theme="system">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if title and title != site.title %}{{ title }} | {% endif %}{{ site.title }}</title>
+    <meta name="description" content="{{ description or site.description }}">
+    <script>
+      (function () {
+        var key = "nomadoor-theme";
+        var saved = "";
+        try {
+          saved = localStorage.getItem(key);
+        } catch (error) {
+          saved = "";
+        }
+        var theme = saved === "light" || saved === "dark" ? saved : "system";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.add("js");
+      })();
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      html {
+        background: #c9cac5;
+        color: #0c0c0c;
+      }
+      html[data-theme="dark"] {
+        background: #20221f;
+        color: #e2ded4;
+      }
+      @media (prefers-color-scheme: dark) {
+        html[data-theme="system"] {
+          background: #20221f;
+          color: #e2ded4;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script type="module" src="/assets/js/site.js"></script>
+  </head>
+  <body{% if bodyClass %} class="{{ bodyClass }}"{% endif %}>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="shell site-header__inner">
+        <a class="site-title" href="/ja/" aria-label="{{ site.title }}">
+          {% include "logo.njk" %}
+        </a>
+        <div class="site-actions">
+          <form class="header-search search-box" action="/ja/#articles" role="search" data-site-search>
+            <label class="visually-hidden" for="site-search">Search</label>
+            <input id="site-search" class="search-box__input" name="q" type="search" autocomplete="off" data-site-search-input>
+            <button type="button" aria-label="検索" data-site-search-focus>
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="search-box__results" data-site-search-results hidden role="listbox" aria-live="polite"></div>
+          </form>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="テーマ切り替え">
+            <span class="theme-toggle__icon" data-theme-icon="moon">
+              <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+              </svg>
+            </span>
+            <span class="theme-toggle__icon" data-theme-icon="sun">
+              <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+            </span>
+          </button>
+          <div class="language-menu">
+            <button class="language-menu__button" type="button" data-language-menu aria-haspopup="true" aria-expanded="false" aria-label="言語を切り替える">
+              <span class="language-menu__label">{{ site.languages | findByCode(lang or site.defaultLanguage) | getLabelOrDefault("日本語") }}</span>
+              <span class="language-menu__chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9l6 6 6-6"></path>
+                </svg>
+              </span>
+            </button>
+            <div class="language-menu__list" role="menu" aria-label="言語">
+              {% for language in site.languages %}
+              <a href="{{ language.url }}" role="menuitem" lang="{{ language.code }}"{% if language.code == (lang or site.defaultLanguage) %} aria-current="true"{% endif %}>
+                <span>{{ language.label }}</span>
+                {% if language.code == (lang or site.defaultLanguage) %}
+                <span class="language-menu__current" aria-hidden="true"></span>
+                {% endif %}
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div id="content">
+      {{ content | safe }}
+    </div>
+    <footer class="site-footer">
+      <a class="site-footer__logo" href="/ja/" aria-label="{{ site.title }}">
+        {% include "logo.njk" %}
+      </a>
+      <nav class="bar-links bar-links--home site-footer__links" aria-label="Social links">
+        {% for link in profile.links %}
+        <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">
+          {% if link.icon %}
+          <span class="social-icon social-icon--{{ link.icon }}" aria-hidden="true"></span>
+          {% endif %}
+          <span>{{ link.label }}</span>
+        </a>
+        {% endfor %}
+      </nav>
+    </footer>
+  </body>
+</html>

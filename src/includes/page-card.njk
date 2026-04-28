@@ -1,0 +1,22 @@
+<article
+  class="page-card"
+  data-card
+  data-date="{{ post.date | ymd }}"
+  data-tags="{{ (post.data.tags or []) | join(',') }}"
+  data-slug="{{ post.data.slug }}"
+  data-lang="{{ post.data.lang }}"
+  data-search="{{ post | searchText }}"
+>
+  <a class="page-card__thumb" href="{{ post.url }}">
+    {% if post.data.thumbnail %}
+    {% set thumbnailInfo = post.data.thumbnail | imageInfo %}
+    {% set priorityCardImage = loop and loop.index <= 8 %}
+    <img class="fade-image" src="{{ post.data.thumbnail }}" alt="" loading="{{ "eager" if priorityCardImage else "lazy" }}" decoding="async"{% if priorityCardImage %} fetchpriority="high"{% endif %}{% if thumbnailInfo %} width="{{ thumbnailInfo.width }}" height="{{ thumbnailInfo.height }}" style="aspect-ratio: {{ thumbnailInfo.aspect }};"{% endif %} onload="this.classList.add('is-loaded')" onerror="this.classList.add('is-loaded')">
+    {% else %}
+    <span class="page-card__thumb-fallback" aria-hidden="true"></span>
+    {% endif %}
+  </a>
+  <div class="page-card__body">
+    <h3 class="page-card__title"><a href="{{ post.url }}">{{ post.data.title }}</a></h3>
+  </div>
+</article>

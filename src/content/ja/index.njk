@@ -1,0 +1,81 @@
+---
+layout: base.njk
+lang: ja
+title: ノマへの扉
+permalink: "ja/index.html"
+---
+{% set posts = collections.postsJa %}
+{% set totalPosts = collections.postsJa | length %}
+{% set homeFilterTags = site.homeFilterTags or [] %}
+<main class="shell">
+  <section class="hero-mark" aria-labelledby="home-title">
+    <h1 id="home-title" class="hero-mark__logo">{% include "logo.njk" %}</h1>
+  </section>
+
+  <section class="bound-paper profile-paper" aria-labelledby="profile-title">
+    <div class="bound-paper__rings" aria-hidden="true"></div>
+    <div class="profile-paper__inner">
+      <div class="profile-paper__summary">
+        <div class="profile-paper__avatar">
+          {% if profile.avatar %}
+          {% set avatarInfo = profile.avatar | imageInfo %}
+          <img class="fade-image" src="{{ profile.avatar }}" alt="" loading="eager" decoding="async" fetchpriority="high"{% if avatarInfo %} width="{{ avatarInfo.width }}" height="{{ avatarInfo.height }}" style="aspect-ratio: {{ avatarInfo.aspect }};"{% endif %} onload="this.classList.add('is-loaded')" onerror="this.classList.add('is-loaded')">
+          {% else %}
+          <span aria-hidden="true">ノ</span>
+          {% endif %}
+        </div>
+        <div class="profile-paper__body">
+          <h2 id="profile-title">{{ profile.name }}</h2>
+        <nav class="bar-links bar-links--home profile-paper__links" aria-label="{{ profile.linksTitle }}">
+          {% for link in profile.links %}
+          <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">
+            {% if link.icon %}
+            <span class="social-icon social-icon--{{ link.icon }}" aria-hidden="true"></span>
+            {% endif %}
+            <span>{{ link.label }}</span>
+          </a>
+          {% endfor %}
+        </nav>
+          <p>{{ profile.intro }}</p>
+        </div>
+      </div>
+
+      <div class="profile-paper__details">
+        <h3>{{ profile.linksTitle }}</h3>
+        <ul class="profile-paper__places">
+          {% for note in profile.notes %}
+          <li><a href="{{ note.url }}" target="_blank" rel="noopener noreferrer">{{ note.label }}</a> : {{ note.description }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="articles" class="page-listing" aria-labelledby="articles-title">
+    <h2 id="articles-title" class="visually-hidden">Articles</h2>
+    <div class="listing-controls">
+      <form class="listing-search" action="/ja/#articles" role="search">
+        <label class="visually-hidden" for="article-search">記事検索</label>
+        <input id="article-search" type="search" autocomplete="off" data-search-input>
+        <button type="submit" aria-label="検索"><span aria-hidden="true">⌕</span></button>
+      </form>
+
+      {% if homeFilterTags | length %}
+      <div class="bar-links bar-links--home tag-strip" aria-label="タグ">
+        {% for tag in homeFilterTags %}
+        <a href="/ja/?tag={{ tag | urlencode }}#articles" class="tag-link" data-tag-control="{{ tag | plainTag }}"><span class="tag-link__icon" aria-hidden="true">#</span>{{ tag }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <p id="filter-status" class="visually-hidden">全 {{ totalPosts }} 件</p>
+    </div>
+
+    <div class="card-grid" id="page-list">
+      {% for post in posts %}
+      {% include "page-card.njk" %}
+      {% endfor %}
+    </div>
+
+    <p id="empty-state" class="muted" hidden>一致する記事がありません。</p>
+  </section>
+</main>

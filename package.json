@@ -1,0 +1,14 @@
+{
+  "name": "nomadoor-blog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "eleventy --serve --port=8080 --input=src --output=_site",
+    "dev:watch": "eleventy --watch --input=src --output=_site",
+    "build": "eleventy --input=src --output=_site"
+  },
+  "dependencies": {
+    "@11ty/eleventy": "^3.1.2",
+    "markdown-it": "^14.1.0"
+  }
+}
