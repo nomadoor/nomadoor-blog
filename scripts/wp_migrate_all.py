@@ -49,8 +49,33 @@ def redirect_source(item) -> str:
     return f"/{slug.strip('/')}/"
 
 
+def has_redirect_whitespace(value: str) -> bool:
+    return any(char.isspace() for char in value)
+
+
+def redirect_sources(item) -> list[str]:
+    source = redirect_source(item)
+    decoded = unquote(source)
+    sources: list[str] = []
+    if decoded != source and not has_redirect_whitespace(decoded):
+        sources.append(decoded)
+    sources.append(source)
+    return sources
+
+
 def redirect_target(slug: str) -> str:
-    return f"/ja/{quote(slug.strip('/'))}/"
+    raw = f"/ja/{slug.strip('/')}/"
+    if has_redirect_whitespace(raw):
+        return f"/ja/{quote(slug.strip('/'))}/"
+    return raw
+
+
+def redirect_targets(slug: str) -> list[str]:
+    raw = f"/ja/{slug.strip('/')}/"
+    encoded = f"/ja/{quote(slug.strip('/'))}/"
+    if has_redirect_whitespace(raw) or raw == encoded:
+        return [encoded]
+    return [raw, encoded]
 
 
 def read_redirect_prefix(path: Path) -> list[str]:
@@ -106,7 +131,10 @@ def main() -> int:
             skipped += 1
             continue
 
-        redirects.append((redirect_source(item), redirect_target(slug)))
+        targets = redirect_targets(slug)
+        for index, source in enumerate(redirect_sources(item)):
+            target = targets[min(index, len(targets) - 1)]
+            redirects.append((source, target))
 
         output_path = existing.get(slug) or safe_markdown_path(args.content_dir, slug)
         if output_path.exists() and args.skip_existing and not args.force:
