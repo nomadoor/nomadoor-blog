@@ -127,6 +127,142 @@ for (const image of document.querySelectorAll(".fade-image")) {
   }
 }
 
+const codeCopyIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 14H19C20.1046 14 21 13.1046 21 12V5C21 3.89543 20.1046 3 19 3H12C10.8954 3 10 3.89543 10 5V6.5M5 10H12C13.1046 10 14 10.8954 14 12V19C14 20.1046 13.1046 21 12 21H5C3.89543 21 3 20.1046 3 19V12C3 10.8954 3.89543 10 5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const codeCopyTimers = new WeakMap();
+
+async function copyText(text) {
+  if (!text) {
+    return false;
+  }
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to the legacy path below.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.top = "-9999px";
+  document.body.append(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  textarea.remove();
+  return copied;
+}
+
+function markCodeCopied(button) {
+  button.classList.add("is-copied");
+  const previousTimer = codeCopyTimers.get(button);
+  if (previousTimer) {
+    window.clearTimeout(previousTimer);
+  }
+  codeCopyTimers.set(button, window.setTimeout(() => {
+    button.classList.remove("is-copied");
+    codeCopyTimers.delete(button);
+  }, 1000));
+}
+
+for (const pre of document.querySelectorAll(".article__body pre")) {
+  const code = pre.querySelector("code");
+  if (!code || pre.closest(".code-block")) {
+    continue;
+  }
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "code-block";
+  pre.insertAdjacentElement("beforebegin", wrapper);
+  wrapper.append(pre);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "code-copy";
+  button.setAttribute("aria-label", "コードをコピー");
+  button.dataset.label = "Copy";
+  button.dataset.successLabel = "Copied";
+  button.innerHTML = `${codeCopyIcon}<span class="sr-only">コードをコピー</span>`;
+  button.addEventListener("click", async () => {
+    const copied = await copyText(code.textContent || "");
+    if (copied) {
+      markCodeCopied(button);
+    }
+  });
+  wrapper.append(button);
+}
+
+function renderBoundPaperRings(rail) {
+  const height = rail.clientHeight;
+  const pitch = Number.parseFloat(getComputedStyle(rail).getPropertyValue("--ring-pitch")) || 92;
+  const count = Math.floor(height / pitch);
+
+  rail.classList.add("is-enhanced");
+  if (count < 1) {
+    rail.replaceChildren();
+    rail.dataset.ringCount = "0";
+    return;
+  }
+
+  const heightKey = Math.round(height).toString();
+  const pitchKey = Math.round(pitch).toString();
+  if (
+    rail.dataset.ringCount === String(count)
+    && rail.dataset.ringHeight === heightKey
+    && rail.dataset.ringPitch === pitchKey
+  ) {
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  const available = Math.max(0, height - pitch);
+  const step = count > 1 ? available / (count - 1) : 0;
+
+  for (let index = 0; index < count; index += 1) {
+    const ring = document.createElement("span");
+    ring.className = "bound-paper__ring";
+    ring.setAttribute("aria-hidden", "true");
+    ring.style.top = `${Math.round(count > 1 ? index * step : available / 2)}px`;
+    fragment.append(ring);
+  }
+
+  rail.replaceChildren(fragment);
+  rail.dataset.ringCount = String(count);
+  rail.dataset.ringHeight = heightKey;
+  rail.dataset.ringPitch = pitchKey;
+}
+
+const boundPaperRings = [...document.querySelectorAll(".bound-paper__rings")];
+if (boundPaperRings.length) {
+  for (const rail of boundPaperRings) {
+    renderBoundPaperRings(rail);
+  }
+
+  if ("ResizeObserver" in window) {
+    const ringObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        renderBoundPaperRings(entry.target);
+      }
+    });
+    for (const rail of boundPaperRings) {
+      ringObserver.observe(rail);
+    }
+  } else {
+    window.addEventListener("resize", () => {
+      for (const rail of boundPaperRings) {
+        renderBoundPaperRings(rail);
+      }
+    });
+  }
+}
+
 const languageMenuButton = document.querySelector("[data-language-menu]");
 if (languageMenuButton) {
   const menu = languageMenuButton.closest(".language-menu");
@@ -419,14 +555,40 @@ if (siteSearch) {
     renderSiteResults(results, query);
   }
 
-  function updateActiveResult() {
-    const items = resultsEl?.querySelectorAll(".search-result") || [];
+  function getResultItems() {
+    return [...(resultsEl?.querySelectorAll(".search-result") || [])];
+  }
+
+  function keepResultVisible(item) {
+    if (!resultsEl || !item) {
+      return;
+    }
+    const itemTop = item.offsetTop;
+    const itemBottom = itemTop + item.offsetHeight;
+    const visibleTop = resultsEl.scrollTop;
+    const visibleBottom = visibleTop + resultsEl.clientHeight;
+    if (itemTop < visibleTop) {
+      resultsEl.scrollTop = itemTop;
+    } else if (itemBottom > visibleBottom) {
+      resultsEl.scrollTop = itemBottom - resultsEl.clientHeight;
+    }
+  }
+
+  function updateActiveResult(items = getResultItems()) {
     items.forEach((item, index) => {
-      item.classList.toggle("is-active", index === activeIndex);
-      if (index === activeIndex) {
-        item.scrollIntoView({ block: "nearest" });
+      const isActive = index === activeIndex;
+      item.classList.toggle("is-active", isActive);
+      if (isActive) {
+        keepResultVisible(item);
       }
     });
+  }
+
+  function focusSearchInput() {
+    if (!input) {
+      return;
+    }
+    input.focus({ preventScroll: true });
   }
 
   input?.addEventListener("input", () => {
@@ -452,15 +614,15 @@ if (siteSearch) {
   });
 
   input?.addEventListener("keydown", (event) => {
-    const items = resultsEl?.querySelectorAll(".search-result") || [];
+    const items = getResultItems();
     if (event.key === "ArrowDown" && items.length) {
       event.preventDefault();
       activeIndex = activeIndex < 0 ? 0 : (activeIndex + 1) % items.length;
-      updateActiveResult();
+      updateActiveResult(items);
     } else if (event.key === "ArrowUp" && items.length) {
       event.preventDefault();
       activeIndex = activeIndex < 0 ? items.length - 1 : (activeIndex - 1 + items.length) % items.length;
-      updateActiveResult();
+      updateActiveResult(items);
     } else if (event.key === "Enter") {
       if (activeIndex >= 0 && items[activeIndex]) {
         event.preventDefault();
@@ -509,7 +671,7 @@ if (siteSearch) {
     }
   });
 
-  focusButton?.addEventListener("click", () => input?.focus());
+  focusButton?.addEventListener("click", focusSearchInput);
 
   document.addEventListener("click", (event) => {
     if (!siteSearch.contains(event.target)) {
@@ -525,7 +687,7 @@ if (pageList) {
   const searchInputs = [...document.querySelectorAll("[data-search-input]")];
   const params = new URLSearchParams(window.location.search);
   let activeTag = params.get("tag") || "";
-  let searchTerm = params.get("q") || "";
+  let searchTerm = params.get("q") || activeTag;
 
   function getCards() {
     return [...pageList.querySelectorAll("[data-card]")];
@@ -547,7 +709,7 @@ if (pageList) {
     if (activeTag) {
       pieces.push(`#${activeTag}`);
     }
-    if (searchTerm) {
+    if (searchTerm && normalize(searchTerm) !== normalize(activeTag)) {
       pieces.push(`"${searchTerm}"`);
     }
     filterStatus.textContent = pieces.length
@@ -560,13 +722,47 @@ if (pageList) {
       if (input !== source) {
         input.value = searchTerm;
       }
+      updateSearchControl(input);
     }
+  }
+
+  function updateSearchControl(input) {
+    const form = input?.closest(".listing-search");
+    const button = form?.querySelector("button");
+    const hasValue = Boolean(String(input?.value || "").trim());
+    form?.classList.toggle("is-clearable", hasValue);
+    if (button) {
+      button.setAttribute("aria-label", hasValue ? "検索をクリア" : "検索");
+    }
+  }
+
+  function clearSearch(sourceInput = null) {
+    activeTag = "";
+    searchTerm = "";
+    if (sourceInput) {
+      sourceInput.value = "";
+    }
+    syncSearchInputs(sourceInput);
+    updateUrl();
+    applyFilter();
+    updateSearchControl(sourceInput);
+    sourceInput?.focus();
   }
 
   function applyFilter() {
     let visibleCount = 0;
     const normalizedTag = normalize(activeTag);
     const normalizedSearch = normalize(searchTerm);
+
+    for (const control of getTagControls()) {
+      const isActive = normalizedTag && normalize(control.dataset.tagControl) === normalizedTag;
+      control.classList.toggle("is-active", Boolean(isActive));
+      if (isActive) {
+        control.setAttribute("aria-current", "true");
+      } else {
+        control.removeAttribute("aria-current");
+      }
+    }
 
     for (const card of getCards()) {
       const cardTags = (card.dataset.tags || "").split(",").map(normalize);
@@ -593,7 +789,7 @@ if (pageList) {
     } else {
       url.searchParams.delete("tag");
     }
-    if (searchTerm) {
+    if (searchTerm && normalize(searchTerm) !== normalize(activeTag)) {
       url.searchParams.set("q", searchTerm);
     } else {
       url.searchParams.delete("q");
@@ -603,7 +799,9 @@ if (pageList) {
   }
 
   function setFilter(nextTag) {
-    activeTag = normalize(activeTag) === normalize(nextTag) ? "" : nextTag;
+    const isSameTag = normalize(activeTag) === normalize(nextTag);
+    activeTag = isSameTag ? "" : nextTag;
+    searchTerm = activeTag;
     syncSearchInputs();
     updateUrl();
     applyFilter();
@@ -618,9 +816,21 @@ if (pageList) {
 
   for (const input of searchInputs) {
     input.value = searchTerm;
+    updateSearchControl(input);
+    input.closest(".listing-search")?.querySelector("button")?.addEventListener("click", (event) => {
+      if (!String(input.value || "").trim()) {
+        return;
+      }
+      event.preventDefault();
+      clearSearch(input);
+    });
     input.addEventListener("input", () => {
       searchTerm = input.value;
+      if (normalize(searchTerm) !== normalize(activeTag)) {
+        activeTag = "";
+      }
       syncSearchInputs(input);
+      updateSearchControl(input);
       updateUrl();
       applyFilter();
     });

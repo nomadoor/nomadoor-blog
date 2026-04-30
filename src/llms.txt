@@ -1,0 +1,13 @@
+# ノマへの扉
+
+ガジェット、PC環境、日々の改善やトラブルシュートをまとめた個人ブログ。
+
+## Main
+
+- Home: /ja/
+- Sitemap: /sitemap.xml
+- Search index: /search/index-ja.json
+
+## Notes
+
+This site is a personal static blog. Public articles under /ja/ are available for indexing and AI-assisted discovery.

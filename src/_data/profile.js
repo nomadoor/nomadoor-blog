@@ -1,7 +1,10 @@
 export default {
   name: "ノマ扉 | nomadoor",
   avatar: "/assets/images/profile/nomadoor-icon.png",
-  intro: "気になったこと、試したこと、後でまた読み返したいことを置いています。",
+  intro: [
+    "画像生成AIの魅力に取り憑かれたニートです。",
+    "ここではAIではなく、AIに出会う前に書いていた記事を主にまとめています。",
+  ],
   linksTitle: "Links",
   links: [
     { label: "Twitter", icon: "brand-twitter", url: "https://x.com/noma_door" },

@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% if title and title != site.title %}{{ title }} | {% endif %}{{ site.title }}</title>
     <meta name="description" content="{{ description or site.description }}">
+    <link rel="canonical" href="{{ page.url }}">
+    <link rel="icon" type="image/png" href="/assets/images/profile/nomadoor-favicon.png">
+    <link rel="apple-touch-icon" href="/assets/images/profile/nomadoor-favicon.png">
     <script>
       (function () {
         var key = "nomadoor-theme";

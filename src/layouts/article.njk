@@ -5,6 +5,11 @@ bodyClass: article-page
 {% set previous = collections.postsJa | previousPost(page.url) %}
 {% set next = collections.postsJa | nextPost(page.url) %}
 {% set relatedPosts = collections.postsJa | relatedPosts(page.url, 4) %}
+{% set publishedDate = date | ymd %}
+{% set updatedDate = "" %}
+{% if updated %}
+{% set updatedDate = updated | ymd %}
+{% endif %}
 <main class="shell article-shell">
   <section class="article-paper" aria-label="{{ title }}">
     <div class="article-paper__top" aria-hidden="true"></div>
@@ -12,6 +17,29 @@ bodyClass: article-page
     <article class="article">
       <header class="article__header">
         <h1>{{ title }}</h1>
+        <div class="article__dates" aria-label="Article dates">
+          <time class="article__date-item" datetime="{{ publishedDate }}" aria-label="Published {{ publishedDate }}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7A2 2 0 0 1 6 5H18A2 2 0 0 1 20 7V19A2 2 0 0 1 18 21H6A2 2 0 0 1 4 19V7Z"></path>
+              <path d="M16 3V7"></path>
+              <path d="M8 3V7"></path>
+              <path d="M4 11H20"></path>
+              <path d="M8 15H10"></path>
+              <path d="M11 15H13"></path>
+              <path d="M14 15H16"></path>
+            </svg>
+            <span>{{ publishedDate }}</span>
+          </time>
+          {% if updatedDate and updatedDate != publishedDate %}
+          <time class="article__date-item" datetime="{{ updatedDate }}" aria-label="Updated {{ updatedDate }}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 11A8.1 8.1 0 0 0 4.5 8M4 5V8H7"></path>
+              <path d="M4 13A8.1 8.1 0 0 0 19.5 16M20 19V16H17"></path>
+            </svg>
+            <span>{{ updatedDate }}</span>
+          </time>
+          {% endif %}
+        </div>
       {% if thumbnail %}
       <figure class="article__cover">
         {% set thumbnailInfo = thumbnail | imageInfo %}

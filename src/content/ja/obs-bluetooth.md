@@ -1,6 +1,7 @@
 ---
 title: "OBSを起動するとBluetoothイヤホンから音が聞こえなくなる現象"
 date: 2020-11-13
+updated: 2026-04-30
 lang: ja
 slug: "obsを起動するとbluetoothイヤホンから音が聞こえなくな"
 tags:
@@ -11,34 +12,38 @@ tags:
 thumbnail: "/assets/images/obsを起動するとbluetoothイヤホンから音が聞こえなくな/a11b4bb3ba448d1fa402ac3dc62cc91f.jpg"
 ---
 
-今チャンス！！早く録画録画！！OBSOBS！！
-
-あれ、音聞こえなくなったんだけど…
-
 ## 症状
 
-PCでBluetoothイヤホンを使っている最中に**OBS**を起動すると、音がブツブツ途切れたり、全く聞こえなくなったりする。
+- PCでBluetoothイヤホンを使っている
+- **OBS** を起動すると音がブツブツ途切れる
+- または、音が全く聞こえなくなる
 
 ## 原因
 
-[OBSのフォーラム](https://obsproject.com/forum/threads/getting-no-audio-using-bluetooth-skullcandies.62609/page-2#post-370822)での回答によれば、多くのBluetoothヘッドセットは受信と送信を同時に行うことができず、OBSにどちらかが入力されると、片方は切断されてしまうそう。同じような症状は**VoiceMeeter Banana**でも発生しており、ソフト上でミキサーをかける系のものと、Bluetoothは相性が悪いようです。
+[OBSのフォーラム](https://obsproject.com/forum/threads/getting-no-audio-using-bluetooth-skullcandies.62609/page-2#post-370822) での回答によれば、多くのBluetoothヘッドセットは受信と送信を同時に行うことができません。
 
-じゃあ私のヘッドセットについたマイクはどうすればいいの(´·ω·`)？という話ですが、現状諦めてマイクを別に用意するしかなさそうです。もったいないですね……
+- Bluetoothイヤホンの再生側
+- Bluetoothイヤホンのマイク側
 
-### 新VIPで初心者がゲーム実況するには
+OBSにどちらかが入力されると、片方が切断されてしまうようです。
 
-[新VIPで初心者がゲーム実況するには](https://vip-jikkyo.net/obs-bluetooth-headset)様の方で詳しい解説がなされてました。流石です。解決法も紹介されていますのでぜひ一読ください。「ちょっとワシよくわかんなかったは」という方は下の解決方法が最も強引なので使ってもらえればとりあえず()直ります。
+同じような症状は **VoiceMeeter Banana** でも発生しており、ソフト上でミキサーをかける系のものとBluetoothは相性が悪いようです。
+
+詳しい解説は [新VIPで初心者がゲーム実況するには](https://vip-jikkyo.net/obs-bluetooth-headset) が参考になります。
 
 ## 解決方法
 
-Bluetoothヘッドセットのマイク機能を無効にしてしまうことで、Bluetoothでの通信を再生のみにします。
+Bluetoothヘッドセットのマイク機能を無効にして、Bluetoothでの通信を再生のみにします。
 
-![](/assets/images/obsを起動するとbluetoothイヤホンから音が聞こえなくな/98e27615d4a3591b834507ac5b28ffb5.jpg)
-*Bluetoothデバイスのマイクを無効化*
+![Bluetoothデバイスのマイクを無効化](/assets/images/obsを起動するとbluetoothイヤホンから音が聞こえなくな/98e27615d4a3591b834507ac5b28ffb5.jpg)
 
-- タスクバーのサウンドアイコンを右クリックして、**録音デバイス**をクリック。
-- Bluetoothヘッドセットのマイクを右クリックして、**無効**をクリックします。(Bluetoothヘッドセットを複数接続している場合はすべて無効にする。)
+- タスクバーのサウンドアイコンを右クリック
+- **録音デバイス** をクリック
+- Bluetoothヘッドセットのマイクを右クリック
+- **無効** をクリック
+- Bluetoothヘッドセットを複数接続している場合はすべて無効にする
 
-## まとめ
+## 注意点
 
-OBS & ワイヤレスヘッドセットというよくありそうな状況ながら、中々情報が見つからず苦戦しました。もしかしたらゲーミングヘッドセットでは起きない問題なのかもしれません。そのあたりも含めて、再検証したいですね。
+- この方法では、Bluetoothヘッドセット側のマイクは使えなくなる
+- マイクを使う場合は、別のマイクを用意する

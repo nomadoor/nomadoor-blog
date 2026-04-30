@@ -5,10 +5,13 @@
   "scripts": {
     "dev": "eleventy --serve --port=8080 --input=src --output=_site",
     "dev:watch": "eleventy --watch --input=src --output=_site",
-    "build": "eleventy --input=src --output=_site"
+    "build": "eleventy --input=src --output=_site",
+    "validate:redirects": "python3 scripts/validate_redirects.py",
+    "validate:content": "python3 scripts/validate_content.py"
   },
   "dependencies": {
     "@11ty/eleventy": "^3.1.2",
+    "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.2",
     "markdown-it": "^14.1.0"
   }
 }

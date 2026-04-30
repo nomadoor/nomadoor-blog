@@ -26,17 +26,23 @@ permalink: "ja/index.html"
         </div>
         <div class="profile-paper__body">
           <h2 id="profile-title">{{ profile.name }}</h2>
-        <nav class="bar-links bar-links--home profile-paper__links" aria-label="{{ profile.linksTitle }}">
-          {% for link in profile.links %}
-          <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">
-            {% if link.icon %}
-            <span class="social-icon social-icon--{{ link.icon }}" aria-hidden="true"></span>
-            {% endif %}
-            <span>{{ link.label }}</span>
-          </a>
-          {% endfor %}
-        </nav>
+          <nav class="bar-links bar-links--home profile-paper__links" aria-label="{{ profile.linksTitle }}">
+            {% for link in profile.links %}
+            <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">
+              {% if link.icon %}
+              <span class="social-icon social-icon--{{ link.icon }}" aria-hidden="true"></span>
+              {% endif %}
+              <span>{{ link.label }}</span>
+            </a>
+            {% endfor %}
+          </nav>
+          {% if profile.intro is iterable and profile.intro is not string %}
+            {% for line in profile.intro %}
+            <p>{{ line }}</p>
+            {% endfor %}
+          {% else %}
           <p>{{ profile.intro }}</p>
+          {% endif %}
         </div>
       </div>
 

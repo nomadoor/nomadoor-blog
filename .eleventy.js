@@ -1,8 +1,10 @@
 import markdownIt from "markdown-it";
+import syntaxHighlight from "@11ty/eleventy-plugin-syntaxhighlight";
 import fs from "node:fs";
 import path from "node:path";
 
 const imageInfoCache = new Map();
+const videoInfoCache = new Map();
 
 function escapeHtml(value) {
   return String(value || "")
@@ -10,6 +12,15 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function headingSlug(value = "") {
+  const slug = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}_\-\s]/gu, "")
+    .replace(/\s+/g, "-");
+  return slug || "section";
 }
 
 function normalizeTag(value) {
@@ -119,7 +130,90 @@ function imageFrameStyle(info) {
   if (!info) {
     return "";
   }
-  return ` style="--image-width:${info.width}px;aspect-ratio:${info.aspect};"`;
+  return ` style="--image-width:${info.width}px;"`;
+}
+
+function readMp4Size(buffer) {
+  function walk(start = 0, end = buffer.length) {
+    let offset = start;
+    while (offset + 8 <= end) {
+      let size = buffer.readUInt32BE(offset);
+      const type = buffer.toString("latin1", offset + 4, offset + 8);
+      let headerSize = 8;
+      if (size === 1 && offset + 16 <= end) {
+        size = Number(buffer.readBigUInt64BE(offset + 8));
+        headerSize = 16;
+      } else if (size === 0) {
+        size = end - offset;
+      }
+      if (size < headerSize || offset + size > end) {
+        break;
+      }
+
+      const contentStart = offset + headerSize;
+      const contentEnd = offset + size;
+      if (["avc1", "mp4v", "hvc1", "hev1"].includes(type) && contentStart + 28 <= contentEnd) {
+        const width = buffer.readUInt16BE(contentStart + 24);
+        const height = buffer.readUInt16BE(contentStart + 26);
+        if (width && height) {
+          return { width, height, aspect: `${width} / ${height}` };
+        }
+      }
+      if (type === "stsd") {
+        const found = walk(contentStart + 8, contentEnd);
+        if (found) {
+          return found;
+        }
+      } else if (["moov", "trak", "mdia", "minf", "stbl"].includes(type)) {
+        const found = walk(contentStart, contentEnd);
+        if (found) {
+          return found;
+        }
+      }
+      offset += size;
+    }
+    return null;
+  }
+  return walk();
+}
+
+function videoInfo(src = "") {
+  const filePath = publicAssetPath(src);
+  if (!filePath) {
+    return null;
+  }
+  if (videoInfoCache.has(filePath)) {
+    return videoInfoCache.get(filePath);
+  }
+  let info = null;
+  try {
+    const buffer = fs.readFileSync(filePath);
+    info = readMp4Size(buffer);
+  } catch {
+    info = null;
+  }
+  videoInfoCache.set(filePath, info);
+  return info;
+}
+
+function videoFrameStyle(src = "", aspect = "", width = "") {
+  const info = videoInfo(src);
+  const frameAspect = String(aspect || info?.aspect || "16 / 9").trim();
+  const frameWidth = String(width || (info?.width ? `${info.width}px` : "")).trim();
+  const widthDecl = frameWidth ? `--image-width:${frameWidth};` : "";
+  return ` style="${widthDecl}--video-aspect:${frameAspect};"`;
+}
+
+function renderVideo(src = "", caption = "", aspect = "", width = "") {
+  const source = escapeHtml(src);
+  const safeCaption = escapeHtml(caption);
+  return `<figure class="article-video"><div class="article-video__frame"${videoFrameStyle(src, aspect, width)}><video autoplay loop muted playsinline preload="metadata" src="${source}"></video></div>${safeCaption ? `<figcaption>${safeCaption}</figcaption>` : ""}</figure>`;
+}
+
+function renderAudio(src = "", caption = "") {
+  const source = escapeHtml(src);
+  const safeCaption = escapeHtml(caption);
+  return `<figure class="article-audio"><audio controls preload="metadata" src="${source}"></audio>${safeCaption ? `<figcaption>${safeCaption}</figcaption>` : ""}</figure>`;
 }
 
 function gyazoFrameStyle(src = "", fallbackAspect = "16 / 9") {
@@ -139,8 +233,13 @@ function gyazoId(url) {
   return match ? match[1] : "";
 }
 
+function isPlaceholderCaption(value = "") {
+  return /^image from gyazo$/i.test(String(value || "").trim());
+}
+
 function renderGyazo(src, alt, mode = "image") {
   const safeAlt = escapeHtml(alt);
+  const visibleCaption = isPlaceholderCaption(alt) ? "" : safeAlt;
   const id = gyazoId(src);
   const normalizedMode = String(mode || "image").toLowerCase();
 
@@ -149,12 +248,12 @@ function renderGyazo(src, alt, mode = "image") {
     const attrs = normalizedMode === "player"
       ? "controls playsinline preload=\"metadata\""
       : "muted loop autoplay playsinline";
-    return `<figure class="article-video article-video--${normalizedMode}"><div class="article-video__frame"${gyazoFrameStyle(source)}><video src="${escapeHtml(source)}" ${attrs}></video></div>${safeAlt ? `<figcaption>${safeAlt}</figcaption>` : ""}</figure>`;
+    return `<figure class="article-video article-video--${normalizedMode}"><div class="article-video__frame"${gyazoFrameStyle(source)}><video src="${escapeHtml(source)}" ${attrs}></video></div>${visibleCaption ? `<figcaption>${visibleCaption}</figcaption>` : ""}</figure>`;
   }
 
   const imageSrc = id ? `https://i.gyazo.com/${id}.png` : src;
   const frameStyle = gyazoFrameStyle(imageSrc);
-  return `<figure class="article-media"><div class="article-media__frame"${frameStyle}><img class="fade-image" src="${escapeHtml(imageSrc)}" alt="${safeAlt}" loading="lazy" decoding="async"${imageAttrs(imageSrc)}${fadeImageAttrs()}></div>${safeAlt ? `<figcaption>${safeAlt}</figcaption>` : ""}</figure>`;
+  return `<figure class="article-media"><div class="article-media__frame"${frameStyle}><img class="fade-image" src="${escapeHtml(imageSrc)}" alt="${safeAlt}" loading="lazy" decoding="async"${imageAttrs(imageSrc)}${fadeImageAttrs()}></div>${visibleCaption ? `<figcaption>${visibleCaption}</figcaption>` : ""}</figure>`;
 }
 
 function normalizedTags(post) {
@@ -312,11 +411,36 @@ function buildRelatedPosts(posts, currentUrl, limit = 4) {
 export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "src/assets": "assets" });
   eleventyConfig.addPassthroughCopy({ "src/_redirects": "_redirects" });
+  eleventyConfig.addPassthroughCopy({ "src/robots.txt": "robots.txt" });
+  eleventyConfig.addPassthroughCopy({ "src/llms.txt": "llms.txt" });
+  eleventyConfig.addPlugin(syntaxHighlight, {
+    templateFormats: ["md"],
+    languages: ["autohotkey", "python"],
+    init({ Prism }) {
+      Prism.languages.ahk = Prism.languages.autohotkey;
+    },
+    preAttributes: { tabindex: 0 },
+  });
 
   const md = markdownIt({
     html: true,
     linkify: true,
     typographer: false,
+  });
+
+  md.core.ruler.after("inline", "nomadoor_heading_ids", function (state) {
+    const used = new Map();
+    for (let i = 0; i < state.tokens.length - 1; i += 1) {
+      const token = state.tokens[i];
+      const next = state.tokens[i + 1];
+      if (!/^h[2-4]$/.test(token.tag) || token.type !== "heading_open" || token.attrGet("id") || next?.type !== "inline") {
+        continue;
+      }
+      const base = headingSlug(next.content);
+      const count = used.get(base) || 0;
+      used.set(base, count + 1);
+      token.attrSet("id", count ? `${base}-${count + 1}` : base);
+    }
   });
 
   md.core.ruler.after("inline", "nomadoor_gyazo_attrs", function (state) {
@@ -341,7 +465,7 @@ export default function (eleventyConfig) {
     }
   });
 
-  md.core.ruler.after("nomadoor_gyazo_attrs", "nomadoor_gyazo_row", function (state) {
+  md.core.ruler.after("nomadoor_gyazo_attrs", "nomadoor_media_row", function (state) {
     const tokens = state.tokens;
     for (let i = 0; i < tokens.length - 2; i += 1) {
       const open = tokens[i];
@@ -356,24 +480,32 @@ export default function (eleventyConfig) {
         continue;
       }
 
-      const onlyGyazo = inline.children.every((child) => {
-        return (child.type === "image" && child.meta?.isGyazo) ||
+      const imageCount = inline.children.filter((child) => child.type === "image").length;
+      const onlyImages = inline.children.every((child) => {
+        return child.type === "image" ||
           (child.type === "text" && !child.content.trim());
       });
-      if (!onlyGyazo) {
+      if (!onlyImages || imageCount < 2) {
         continue;
       }
 
-      open.type = "gyazo_row_open";
+      for (const child of inline.children) {
+        if (child.type === "image") {
+          child.meta = child.meta || {};
+          child.meta.inMediaRow = true;
+        }
+      }
+
+      open.type = "media_row_open";
       open.tag = "div";
       open.attrSet("class", "article-media-row");
-      close.type = "gyazo_row_close";
+      close.type = "media_row_close";
       close.tag = "div";
     }
   });
 
-  md.renderer.rules.gyazo_row_open = (tokens, idx) => `<div class="${tokens[idx].attrGet("class")}">`;
-  md.renderer.rules.gyazo_row_close = () => "</div>";
+  md.renderer.rules.media_row_open = (tokens, idx) => `<div class="${tokens[idx].attrGet("class")}">`;
+  md.renderer.rules.media_row_close = () => "</div>";
 
   const defaultImageRenderer = md.renderer.rules.image || function (tokens, idx, options, env, self) {
     return self.renderToken(tokens, idx, options);
@@ -391,23 +523,34 @@ export default function (eleventyConfig) {
     token.attrSet("onload", token.attrGet("onload") || "this.classList.add('is-loaded')");
     token.attrSet("onerror", token.attrGet("onerror") || "this.classList.add('is-loaded')");
     const info = imageInfo(token.attrGet("src"));
+    if (token.meta?.inMediaRow) {
+      const caption = escapeHtml(token.content || token.attrGet("alt"));
+      return `<figure class="article-media article-media--row-image">${defaultImageRenderer(tokens, idx, options, env, self)}${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
+    }
     if (info) {
       token.attrSet("width", token.attrGet("width") || String(info.width));
       token.attrSet("height", token.attrGet("height") || String(info.height));
       token.attrSet("style", token.attrGet("style") || `aspect-ratio:${info.aspect};`);
-      return `<span class="inline-image-frame"${imageFrameStyle(info)}>${defaultImageRenderer(tokens, idx, options, env, self)}</span>`;
+      const caption = escapeHtml(token.content || token.attrGet("alt"));
+      const image = defaultImageRenderer(tokens, idx, options, env, self);
+      if (caption) {
+        return `<figure class="article-media article-media--image"${imageFrameStyle(info)}><div class="article-media__frame">${image}</div><figcaption>${caption}</figcaption></figure>`;
+      }
+      return `<span class="inline-image-frame"${imageFrameStyle(info)}>${image}</span>`;
     }
     return defaultImageRenderer(tokens, idx, options, env, self);
   };
 
   eleventyConfig.setLibrary("md", md);
 
+  eleventyConfig.addShortcode("audio", renderAudio);
+
   eleventyConfig.addPairedShortcode("mediaFooter", function (content = "") {
     return `@@MEDIA_FOOTER_START@@${content}@@MEDIA_FOOTER_END@@`;
   });
 
   eleventyConfig.addPairedShortcode("mediaRow", function (content, opts = {}) {
-    let { img = "", alt = "", align = "left", width = 36, gyazo = "image", mode = "" } = opts;
+    let { img = "", video = "", alt = "", caption = "", align = "left", width = 36, gyazo = "image", mode = "" } = opts;
     const footerRegex = /@@MEDIA_FOOTER_START@@([\s\S]*?)@@MEDIA_FOOTER_END@@/g;
     let footer = "";
     const matches = Array.from(String(content || "").matchAll(footerRegex));
@@ -424,11 +567,20 @@ export default function (eleventyConfig) {
 
     const gyazoMode = String(mode || gyazo || "image").toLowerCase();
     const isReverse = String(align).toLowerCase() === "right";
-    const media = img
-      ? `<div class="media-inline__media-stack" style="--media-inline-width:${Number(width) || 36}%;">${renderGyazo(img, alt, gyazoMode)}${footer.trim() ? `<div class="media-inline__footer">${md.render(footer)}</div>` : ""}</div>`
+    const renderedMedia = video
+      ? renderVideo(video, caption || alt)
+      : img
+        ? renderGyazo(img, alt, gyazoMode)
+        : "";
+    const media = renderedMedia
+      ? `<div class="media-inline__media-stack" style="--media-inline-width:${Number(width) || 36}%;">${renderedMedia}${footer.trim() ? `<div class="media-inline__footer">${md.render(footer)}</div>` : ""}</div>`
       : "";
     const body = `<div class="media-inline__body">${md.render(content)}</div>`;
     return `<div class="media-inline${isReverse ? " media-inline--reverse" : ""}">${isReverse ? `${body}${media}` : `${media}${body}`}</div>`;
+  });
+
+  eleventyConfig.addShortcode("video", function (src = "", caption = "", aspect = "", width = "") {
+    return renderVideo(src, caption, aspect, width);
   });
 
   eleventyConfig.addCollection("postsJa", function (collectionApi) {
